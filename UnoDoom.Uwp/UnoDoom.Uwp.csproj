@@ -1,0 +1,113 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+	UnoDoom on Uno's UWP CoreWindow host (Xbox in Developer Mode, Windows desktop), JIT and self-contained.
+	Modelled on Uno's src/SamplesApp/SamplesApp.Uwp: UnoDoom is a single-project Uno.Sdk head whose TFMs
+	a UWP project can't reference, so this head packages a framework-dependent publish of its desktop target
+	(the "payload", see build-local.ps1). Packaging needs Visual Studio's MSBuild.exe.
+
+	Every Uno assembly comes from the host branch's sources (UnoHostSrcDir), not from the Uno.WinUI package the
+	payload compiled against: _DoomRemovePayloadDuplicates drops the payload's copies.
+	-->
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+		<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+		<UseUwp>true</UseUwp>
+		<EnableMsixTooling>true</EnableMsixTooling>
+		<Platforms>x64</Platforms>
+		<Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+		<RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+		<DefaultLanguage>en-US</DefaultLanguage>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<RootNamespace>UnoDoom.Uwp</RootNamespace>
+		<AssemblyName>UnoDoom.Uwp</AssemblyName>
+		<SelfContained>true</SelfContained>
+		<!-- NativeAOT can't load the payload. -->
+		<PublishAot>false</PublishAot>
+		<IsPackable>false</IsPackable>
+		<ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+		<CsWinRTAotWarningLevel>0</CsWinRTAotWarningLevel>
+
+		<!-- Test signing. Pass /p:PackageCertificateThumbprint=<thumbprint of a cert in CurrentUser\My whose subject is the manifest Publisher> -->
+		<AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
+		<GenerateAppInstallerFile>false</GenerateAppInstallerFile>
+		<AppxBundle>Never</AppxBundle>
+		<AppxPackageDir>$(MSBuildThisFileDirectory)AppPackages\</AppxPackageDir>
+		<AppxSymbolPackageEnabled>false</AppxSymbolPackageEnabled>
+
+		<!-- A checkout of unoplatform/uno on the UWP host branch (dev/mazi/pending/skia-uwp-host-demo). -->
+		<UnoHostSrcDir Condition="'$(UnoHostSrcDir)' == ''">D:\Work\uno\uno-worktrees\skia-uwp-host-demo\src\</UnoHostSrcDir>
+		<DoomPayloadDir Condition="'$(DoomPayloadDir)' == ''">$(MSBuildThisFileDirectory)obj\DoomPayload\$(Configuration)\</DoomPayloadDir>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.Runtime.Uwp\Uno.UI.Runtime.Uwp.csproj" />
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.Runtime.Uwp.Interop\Uno.UI.Runtime.Uwp.Interop.csproj" />
+
+		<!-- The rest of the Uno assemblies the payload ships, so none of them runs from the package. -->
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.Composition.Skia\Uno.UI.Composition.Skia.csproj" />
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.Composition.Managed\Uno.UI.Composition.Managed.csproj" />
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.Composition.WebGpu.Init\Uno.UI.Composition.WebGpu.Init.csproj" />
+		<ProjectReference Include="$(UnoHostSrcDir)AddIns\Uno.WinUI.Graphics2DSK\Uno.WinUI.Graphics2DSK.Crossruntime.csproj" />
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.Extras\Uno.UI.Extras.Generic.csproj" />
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.FluentTheme\Uno.UI.FluentTheme.csproj" />
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.Adapter.Microsoft.Extensions.Logging\Uno.UI.Adapter.Microsoft.Extensions.Logging.csproj" />
+
+		<!-- Composition.Skia, Composition.Managed and Extras compile against the *.Reference builds of these, which
+		     lack the runtime internals (e.g. CoreDispatcher.DispatchOverride): ship the Skia implementations. -->
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.Foundation\Uno.Foundation.Generic.csproj" TreatAsPackageReference="false" />
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.WinRT\Uno.WinRT.Generic.csproj" TreatAsPackageReference="false" />
+		<ProjectReference Include="$(UnoHostSrcDir)Uno.UI.Dispatching\Uno.UI.Dispatching.Generic.csproj" TreatAsPackageReference="false" />
+
+		<!-- Compile-time only: at run time it loads from the payload through Program's Resolving handler. -->
+		<Reference Include="$(DoomPayloadDir)UnoDoom.dll" Private="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="Assets\Tiles\*.png" />
+	</ItemGroup>
+
+	<!-- An IWAD that isn't in the repo (e.g. the shareware doom1.wad), next to the bundled Freedoom: /p:DoomWad=<path>. -->
+	<ItemGroup Condition="'$(DoomWad)' != ''">
+		<Content Include="$(DoomWad)" Link="Assets\$([System.IO.Path]::GetFileName('$(DoomWad)').ToLowerInvariant())" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<!-- Left out: the desktop host files, native pdbs and non-Windows natives. -->
+	<ItemGroup>
+		<_DoomPayload Include="$(DoomPayloadDir)**\*"
+			Exclude="$(DoomPayloadDir)UnoDoom.exe;$(DoomPayloadDir)UnoDoom.deps.json;$(DoomPayloadDir)UnoDoom.runtimeconfig.json;$(DoomPayloadDir)Uno.UI.Runtime.Win32*.dll;$(DoomPayloadDir)Uno.UI.Runtime.X11.dll;$(DoomPayloadDir)Uno.UI.Runtime.MacOS.dll;$(DoomPayloadDir)Uno.UI.Runtime.Linux.FrameBuffer.dll;$(DoomPayloadDir)lib*.pdb;$(DoomPayloadDir)libvlc\**;$(DoomPayloadDir)Uno.UI.HotDesign.Client.Core\**;$(DoomPayloadDir)runtimes\linux-*\**;$(DoomPayloadDir)runtimes\osx*\**;$(DoomPayloadDir)runtimes\win-arm64\**" />
+		<Content Include="@(_DoomPayload)"
+			Link="%(RecursiveDir)%(Filename)%(Extension)"
+			TargetPath="%(RecursiveDir)%(Filename)%(Extension)"
+			CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<Target Name="_DoomCheckPayload" BeforeTargets="ResolveAssemblyReferences">
+		<Error Condition="!Exists('$(DoomPayloadDir)UnoDoom.dll')"
+			Text="No UnoDoom payload in $(DoomPayloadDir). Run build-local.ps1, which publishes it first." />
+	</Target>
+
+	<!-- The head ships its own copy of what it references (Uno, the runtime pack...): drop the payload's. -->
+	<Target Name="_DoomRemovePayloadDuplicates" AfterTargets="ResolveReferences" BeforeTargets="AssignTargetPaths">
+		<ItemGroup>
+			<_DoomReferenceOnly Include="@(ReferenceCopyLocalPaths)" Condition="$([System.String]::Copy('%(FullPath)').Contains('.Reference\'))" />
+			<ReferenceCopyLocalPaths Remove="@(_DoomReferenceOnly)" />
+		</ItemGroup>
+		<Error Condition="'@(_DoomReferenceOnly)' != '' and !@(ReferenceCopyLocalPaths->AnyHaveMetadataValue('Filename', 'Uno.WinRT'))"
+			Text="Dropped the reference-only Uno.WinRT, and no implementation took its place." />
+		<!-- Uno's logging adapter drags in Microsoft.Extensions.* 5.0 from NuGet: the app's DI needs the payload's 10.x. -->
+		<ItemGroup>
+			<_DoomOldExtensions Include="@(ReferenceCopyLocalPaths)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('Microsoft.Extensions.'))" />
+			<ReferenceCopyLocalPaths Remove="@(_DoomOldExtensions)" />
+		</ItemGroup>
+		<ItemGroup>
+			<_DoomHeadFile Include="@(ReferenceCopyLocalPaths)" TargetPath="%(ReferenceCopyLocalPaths.DestinationSubDirectory)%(Filename)%(Extension)" />
+			<_DoomHeadFile Include="@(RuntimePackAsset)" TargetPath="%(Filename)%(Extension)" />
+			<Content Remove="@(_DoomHeadFile)" MatchOnMetadata="TargetPath" MatchOnMetadataOptions="PathLike" />
+		</ItemGroup>
+	</Target>
+
+</Project>

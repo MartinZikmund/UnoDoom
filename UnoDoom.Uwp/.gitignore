@@ -1,0 +1,6 @@
+AppPackages/
+shots/
+bin/
+obj/
+*.binlog
+*.log
