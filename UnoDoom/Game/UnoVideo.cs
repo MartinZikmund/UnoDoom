@@ -42,7 +42,6 @@ public class UnoVideo : IVideo, IDisposable
 
             _paint = new SKPaint()
             {
-                FilterQuality = SKFilterQuality.High,
                 IsAntialias = false
             };
 
