@@ -4,12 +4,12 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using SkiaSharp;
 using System.Diagnostics;
+using Windows.System;
 #if HAS_UNO
 using Uno.WinUI.Graphics2DSK;
 #endif
 #if WINDOWS || __MACCATALYST__ || __MACOS__
 using Microsoft.UI.Xaml.Input;
-using Windows.System;
 #endif
 
 namespace UnoDoom.Game;
@@ -49,6 +49,7 @@ public partial class UnoDoomGame : UserControl
     private UnoMusic? _music;
     private UnoUserInput? _input;
     private UnoGamepadInput? _gamepadInput;
+    private readonly Dictionary<VirtualKey, DoomKey> _heldKeys = new();
 
     private CommandLineArgs? args;
     private Config? _config;
@@ -319,9 +320,10 @@ public partial class UnoDoomGame : UserControl
         if (_doom == null || _input == null || !_initialized)
             return;
 
-        var doomKey = UnoUserInput.VirtualKeyToDoom(e.Key);
+        var doomKey = ToDoomKey(e.Key);
         if (doomKey != DoomKey.Unknown)
         {
+            _heldKeys[e.Key] = doomKey;
             _input.SetKeyStatus(EventType.KeyDown, doomKey, _doom, new EventTimestamp(frameCount));
             e.Handled = true;
         }
@@ -332,12 +334,30 @@ public partial class UnoDoomGame : UserControl
         if (_doom == null || _input == null || !_initialized)
             return;
 
-        var doomKey = UnoUserInput.VirtualKeyToDoom(e.Key);
+        // Release what the key pressed: A pressed in a menu is Enter, even if the menu closed since.
+        if (!_heldKeys.Remove(e.Key, out var doomKey))
+        {
+            doomKey = ToDoomKey(e.Key);
+        }
+
         if (doomKey != DoomKey.Unknown)
         {
             _input.SetKeyStatus(EventType.KeyUp, doomKey, _doom, new EventTimestamp(frameCount));
             e.Handled = true;
         }
+    }
+
+    private DoomKey ToDoomKey(VirtualKey key)
+    {
+        if (!GamepadKeys.IsGamepadKey(key))
+        {
+            return UnoUserInput.VirtualKeyToDoom(key);
+        }
+
+        // The window delivers the gamepad as keys, so polling Windows.Gaming.Input too would double every press.
+        _gamepadInput?.Dispose();
+        _gamepadInput = null;
+        return GamepadKeys.ToDoom(key, _doom!.Menu.Active);
     }
 
     private void CleanupGame()

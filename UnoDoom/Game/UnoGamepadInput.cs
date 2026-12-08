@@ -45,10 +45,17 @@ public class UnoGamepadInput : IDisposable
         };
         _updateTimer.Tick += UpdateGamepadState;
         
-        // Subscribe to gamepad events
-        Gamepad.GamepadAdded += OnGamepadAdded;
-        Gamepad.GamepadRemoved += OnGamepadRemoved;
-        
+        try
+        {
+            Gamepad.GamepadAdded += OnGamepadAdded;
+            Gamepad.GamepadRemoved += OnGamepadRemoved;
+        }
+        catch (NotImplementedException)
+        {
+            // No Windows.Gaming.Input on this platform: the window's gamepad keys still work.
+            return;
+        }
+
         _updateTimer.Start();
     }
 
@@ -96,10 +103,24 @@ public class UnoGamepadInput : IDisposable
 
     private void UpdateGamepadState(object? sender, object e)
     {
-        if (_doom == null || Gamepad.Gamepads.Count == 0)
+        if (_doom == null)
             return;
 
-        var gamepad = Gamepad.Gamepads[0]; // Use first gamepad
+        IReadOnlyList<Gamepad> gamepads;
+        try
+        {
+            gamepads = Gamepad.Gamepads;
+        }
+        catch (NotImplementedException)
+        {
+            _updateTimer.Stop();
+            return;
+        }
+
+        if (gamepads.Count == 0)
+            return;
+
+        var gamepad = gamepads[0]; // Use first gamepad
         var reading = gamepad.GetCurrentReading();
         
         ProcessButtons(reading);
@@ -296,8 +317,14 @@ public class UnoGamepadInput : IDisposable
     public void Dispose()
     {
         _updateTimer?.Stop();
-        Gamepad.GamepadAdded -= OnGamepadAdded;
-        Gamepad.GamepadRemoved -= OnGamepadRemoved;
+        try
+        {
+            Gamepad.GamepadAdded -= OnGamepadAdded;
+            Gamepad.GamepadRemoved -= OnGamepadRemoved;
+        }
+        catch (NotImplementedException)
+        {
+        }
         _updateTimer?.Tick -= UpdateGamepadState;
     }
 }
