@@ -43,12 +43,34 @@ public partial class App : Application
             // When the navigation stack isn't restored navigate to the first page,
             // configuring the new page by passing required information as a navigation
             // parameter
-            rootFrame.Navigate(typeof(PreGamePage), args.Arguments);
+            if (FindLaunchWad(args.Arguments) is { } wadPath)
+            {
+                rootFrame.Navigate(typeof(GamePage), wadPath);
+            }
+            else
+            {
+                rootFrame.Navigate(typeof(PreGamePage), args.Arguments);
+            }
         }
 
         MainWindow.SetWindowIcon();
         // Ensure the current window is active
         MainWindow.Activate();
+    }
+
+    // "iwad=doom1.wad" skips the WAD picker and starts a bundled WAD, for consoles and demo recordings.
+    private static string? FindLaunchWad(string? arguments)
+    {
+        foreach (var part in (arguments ?? "").Split([' ', '&', ';'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part.StartsWith("iwad=", StringComparison.OrdinalIgnoreCase))
+            {
+                var path = Path.Combine(AppContext.BaseDirectory, "Assets", Path.GetFileName(part["iwad=".Length..]));
+                return File.Exists(path) ? path : null;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
