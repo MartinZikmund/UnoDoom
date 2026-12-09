@@ -320,10 +320,10 @@ public partial class UnoDoomGame : UserControl
         if (_doom == null || _input == null || !_initialized)
             return;
 
-        var doomKey = ToDoomKey(e.Key);
+        var doomKey = ToDoomKey(e);
         if (doomKey != DoomKey.Unknown)
         {
-            _heldKeys[e.Key] = doomKey;
+            _heldKeys[e.OriginalKey] = doomKey;
             _input.SetKeyStatus(EventType.KeyDown, doomKey, _doom, new EventTimestamp(frameCount));
             e.Handled = true;
         }
@@ -335,9 +335,9 @@ public partial class UnoDoomGame : UserControl
             return;
 
         // Release what the key pressed: A pressed in a menu is Enter, even if the menu closed since.
-        if (!_heldKeys.Remove(e.Key, out var doomKey))
+        if (!_heldKeys.Remove(e.OriginalKey, out var doomKey))
         {
-            doomKey = ToDoomKey(e.Key);
+            doomKey = ToDoomKey(e);
         }
 
         if (doomKey != DoomKey.Unknown)
@@ -347,16 +347,23 @@ public partial class UnoDoomGame : UserControl
         }
     }
 
-    private DoomKey ToDoomKey(VirtualKey key)
+    private DoomKey ToDoomKey(KeyRoutedEventArgs e)
     {
+        // Key maps the gamepad to keyboard keys (A is Space, the D-pad arrows): only OriginalKey tells A from Space.
+        var key = e.OriginalKey;
         if (!GamepadKeys.IsGamepadKey(key))
         {
-            return UnoUserInput.VirtualKeyToDoom(key);
+            return UnoUserInput.VirtualKeyToDoom(e.Key);
         }
 
         // The window delivers the gamepad as keys, so polling Windows.Gaming.Input too would double every press.
         _gamepadInput?.Dispose();
         _gamepadInput = null;
+
+        // A controller has no pointer for the on-screen buttons.
+        ExitButton.Visibility = Visibility.Collapsed;
+        ShowTouchOverlayButton.Visibility = Visibility.Collapsed;
+
         return GamepadKeys.ToDoom(key, _doom!.Menu.Active);
     }
 
