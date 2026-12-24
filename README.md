@@ -39,9 +39,9 @@ This repo contains `freedoom2.wad` for a fast start, [free content under BSD lic
 
 Use `UnoDoom.sln` to build and run the project. The solution supports multiple target frameworks:
 
-* **Windows Desktop**: `net10.0-desktop`
-* **WebAssembly**: `net10.0-browserwasm`
-* **iOS/MacCatalyst/Android**: Additional platform targets available
+* **Windows Desktop**: `net11.0-desktop`
+* **WebAssembly**: `net11.0-browserwasm`
+* **iOS/Android**: Additional platform targets available
 
 Build tasks are available in VS Code:
 * `build-wasm` - Build for WebAssembly
@@ -77,7 +77,7 @@ Stack: [Uno Platform](https://platform.uno/), [SkiaSharp](https://github.com/mon
 * Video: Hardware-accelerated SkiaSharp rendering via Uno Platform's SkiaSharp integration.
 * Input: Uno Platform's cross-platform input handling with touch gestures and full keyboard support.
 * Game controller support on Android, iOS, and WASM
-* Targets .NET 10.
+* Targets .NET 11.
 
 ## Dev Notes
 
