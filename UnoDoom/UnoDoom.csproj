@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Uno.Sdk">
     <PropertyGroup>
-        <TargetFrameworks>net10.0-android;net10.0-ios;net10.0-windows10.0.26100;net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
+        <TargetFrameworks>net11.0-android;net11.0-ios;net11.0-windows10.0.26100;net11.0-browserwasm;net11.0-desktop</TargetFrameworks>
 
         <OutputType>Exe</OutputType>
         <UnoSingleProject>true</UnoSingleProject>
@@ -34,7 +34,7 @@
       https://aka.platform.uno/singleproject-features
     -->
         <UnoFeatures>
-            SkiaRenderer;
+            Skia;
         </UnoFeatures>
 
         <UnoIconBackgroundFile>Assets/Icons/icon_transparent.svg</UnoIconBackgroundFile>
@@ -45,7 +45,7 @@
 
         <UnoIconForegroundFile>Assets/unodoomicon.png</UnoIconForegroundFile>
         <UnoSplashScreenFile>Assets/unodoomsplash.png</UnoSplashScreenFile>
-        <UnoSplashScreenColor>#000000</UnoSplashScreenColor>
+        <UnoSplashScreenBackgroundColor>#000000</UnoSplashScreenBackgroundColor>
     </PropertyGroup>
 
     <ItemGroup>
